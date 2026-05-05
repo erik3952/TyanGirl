@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Чиби-тян Тамагочи</title>
+    <style>
+        /* ---------- ОБЩИЕ СТИЛИ ---------- */
+        body {
+            background: #2c1b4d;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            font-family: 'Courier New', monospace;
+            color: #f0e6ff;
+        }
+
+        .game-container {
+            background: #3d2b63;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 0 20px #b993ff;
+            text-align: center;
+        }
+
+        /* ---------- ПЕРСОНАЖ ---------- */
+        .character {
+            width: 120px;
+            height: 120px;
+            margin: 20px auto;
+            background: #ff99cc; /* временно розовый квадратик */
+            border-radius: 10px; /* чтобы сгладить углы, будет похожа на чиби */
+            transition: background 0.3s;
+        }
+
+        /* ---------- СТАТУСЫ ---------- */
+        .stats {
+            margin: 15px 0;
+            font-size: 18px;
+        }
+        .stats p {
+            margin: 5px 0;
+        }
+
+        /* ---------- КНОПКИ ---------- */
+        .buttons button {
+            background: #b993ff;
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .buttons button:hover {
+            background: #d4b8ff;
+        }
+        .buttons button:active {
+            background: #8c5fd3;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🌟 Чиби-тян 🌟</h1>
+
+        <!-- Тут будет наш персонаж -->
+        <div id="character" class="character"></div>
+
+        <!-- Статусы -->
+        <div class="stats">
+            <p>🍔 Сытость: <span id="hunger">100</span>%</p>
+            <p>😊 Настроение: <span id="happiness">100</span>%</p>
+            <p>⚡ Энергия: <span id="energy">100</span>%</p>
+        </div>
+
+        <!-- Кнопки действий -->
+        <div class="buttons">
+            <button onclick="feed()">🍎 Покормить</button>
+            <button onclick="play()">🎾 Поиграть</button>
+            <button onclick="sleep()">😴 Уложить спать</button>
+        </div>
+    </div>
+
+    <script>
+        // ---------- ПИТОМЕЦ (объект) ----------
+        let pet = {
+            hunger: 100,    // сытость (0 – голодный, 100 – сыт)
+            happiness: 100, // настроение
+            energy: 100     // энергия
+        };
+
+        // Загружаем сохранённое состояние, если есть
+        if (localStorage.getItem('tamagochiPet')) {
+            pet = JSON.parse(localStorage.getItem('tamagochiPet'));
+        }
+
+        // ---------- ФУНКЦИИ ДЛЯ ОТОБРАЖЕНИЯ ----------
+        function updateStats() {
+            // Ограничиваем значения от 0 до 100
+            pet.hunger = Math.min(100, Math.max(0, pet.hunger));
+            pet.happiness = Math.min(100, Math.max(0, pet.happiness));
+            pet.energy = Math.min(100, Math.max(0, pet.energy));
+
+            // Обновляем цифры на странице
+            document.getElementById('hunger').textContent = pet.hunger;
+            document.getElementById('happiness').textContent = pet.happiness;
+            document.getElementById('energy').textContent = pet.energy;
+
+            // Меняем внешность персонажа в зависимости от состояния
+            const charDiv = document.getElementById('character');
+            if (pet.hunger < 30 || pet.happiness < 30 || pet.energy < 30) {
+                // Грустный/уставший цвет (серо-голубой)
+                charDiv.style.background = '#8899aa';
+            } else if (pet.hunger > 70 && pet.happiness > 70 && pet.energy > 70) {
+                // Счастливый (ярко-розовый)
+                charDiv.style.background = '#ff66aa';
+            } else {
+                // Обычный (розовый)
+                charDiv.style.background = '#ff99cc';
+            }
+
+            // Сохраняем в localStorage
+            localStorage.setItem('tamagochiPet', JSON.stringify(pet));
+        }
+
+        // ---------- ДЕЙСТВИЯ ----------
+        function feed() {
+            if (pet.hunger < 100) {
+                pet.hunger += 20;
+                updateStats();
+                // Можно добавить анимацию (пока просто меняем цвет на короткое время)
+                blinkCharacter('#ffcc00'); // мигаем жёлтым
+            }
+        }
+
+        function play() {
+            if (pet.happiness < 100 && pet.energy >= 10) {
+                pet.happiness += 20;
+                pet.energy -= 10;
+                updateStats();
+                blinkCharacter('#66ff66'); // мигаем зелёным
+            } else if (pet.energy < 10) {
+                alert('Чиби-тян слишком устала, чтобы играть!');
+            }
+        }
+
+        function sleep() {
+            if (pet.energy < 100) {
+                pet.energy += 30;
+                pet.hunger -= 10; // во сне тратится немного сытости
+                updateStats();
+                blinkCharacter('#6666ff'); // мигаем синим
+            }
+        }
+
+        // Вспомогательная функция: мигание цветом (как обратная связь)
+        function blinkCharacter(color) {
+            const charDiv = document.getElementById('character');
+            const originalColor = charDiv.style.background;
+            charDiv.style.background = color;
+            setTimeout(() => {
+                charDiv.style.background = originalColor;
+                // После мигания снова вызовем updateStats, чтобы вернуть цвет по состоянию
+                updateStats();
+            }, 300);
+        }
+
+        // ---------- ТАЙМЕР УМЕНЬШЕНИЯ ПОКАЗАТЕЛЕЙ ----------
+        setInterval(() => {
+            // Каждые 10 секунд уменьшаем показатели
+            pet.hunger -= 5;
+            pet.happiness -= 3;
+            pet.energy -= 4;
+            updateStats();
+
+            // Если что-то упало до 0, можно сообщить (но пока без смерти)
+            if (pet.hunger <= 0) {
+                alert('Чиби-тян голодна! Покорми её скорее!');
+            }
+            if (pet.happiness <= 0) {
+                alert('Чиби-тян грустит... Поиграй с ней!');
+            }
+            if (pet.energy <= 0) {
+                alert('Чиби-тян без сил... Уложи её спать!');
+            }
+        }, 10000); // 10000 мс = 10 секунд
+
+        // ---------- ПЕРВЫЙ ЗАПУСК ----------
+        updateStats();
+    </script>
+</body>
+</html>
